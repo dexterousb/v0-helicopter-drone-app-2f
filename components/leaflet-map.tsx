@@ -342,6 +342,7 @@ export default function LeafletMap({
   const hasTriggeredSearchRef = useRef(false);
   const hasTriggeredImagesRef = useRef(false);
   const searchStartTimeRef = useRef<number>(0);
+  const heliHeadingRef = useRef(320);
 
   useEffect(() => { setIsClient(true); }, []);
 
@@ -711,7 +712,7 @@ export default function LeafletMap({
         setHeliPosition([selectedLz.lat, selectedLz.lng]);
         setHeliAltitude(0);
         setHeliSpeed(0);
-        updateHeliTelemetry({ alt: 0, gs: 0, hdg: heliHeading });
+        updateHeliTelemetry({ alt: 0, gs: 0, hdg: heliHeadingRef.current });
       }
       return;
     }
@@ -743,7 +744,9 @@ export default function LeafletMap({
         var dLat = heliRoute[nextIdx][0] - heliRoute[idx][0];
         var dLng = heliRoute[nextIdx][1] - heliRoute[idx][1];
         if (Math.abs(dLat) > 0.0001 || Math.abs(dLng) > 0.0001) {
-          setHeliHeading((Math.atan2(dLng, dLat) * 180 / Math.PI + 360) % 360);
+          var newHdg = (Math.atan2(dLng, dLat) * 180 / Math.PI + 360) % 360;
+          heliHeadingRef.current = newHdg;
+          setHeliHeading(newHdg);
         }
       }
 
@@ -752,7 +755,7 @@ export default function LeafletMap({
       setHeliAltitude(Math.round(alt));
       var speed = mission.phase === "landing" ? 0 : mission.phase === "approach" ? 60 : mission.phase === "mission-complete" ? 0 : 120;
       setHeliSpeed(speed);
-      updateHeliTelemetry({ alt: Math.round(alt), gs: speed, hdg: Math.round(heliHeading) });
+      updateHeliTelemetry({ alt: Math.round(alt), gs: speed, hdg: Math.round(heliHeadingRef.current) });
       updateWaypointProgress("helicopter", t * 100);
 
       if (t >= 0.95 && idx < heliRoute.length - 1) {
@@ -767,7 +770,7 @@ export default function LeafletMap({
 
     heliAnimRef.current = requestAnimationFrame(animate);
     return function () { cancelAnimationFrame(heliAnimRef.current); };
-  }, [isClient, isPreFlight, heliWaypoints, mission.phase, mission.helicopterBase, mission.helicopterWaypointProgress.completedWaypoints, mission.lzCandidates, mission.selectedLZ, heliHeading, completeWaypoint, updateWaypointProgress, updateHeliTelemetry]);
+  }, [isClient, isPreFlight, heliWaypoints, mission.phase, mission.helicopterBase, mission.helicopterWaypointProgress.completedWaypoints, mission.lzCandidates, mission.selectedLZ, completeWaypoint, updateWaypointProgress, updateHeliTelemetry]);
 
   // Animate drone
   useEffect(() => {
