@@ -367,8 +367,13 @@ export default function LeafletMap({
       fetch("/api/mapbox-token").then(function (r) { return r.json(); }),
     ]).then(function (results) {
       var mapboxgl = results[0];
-      var token = results[1].token;
+      var tokenData = results[1];
+      var token = tokenData && tokenData.token;
       if (cancelled || !mapContainerRef.current) return;
+      if (!token) {
+        console.error("[v0] Mapbox token not available. Check MAPBOX_TOKEN env var.");
+        return;
+      }
 
       mbRef.current = mapboxgl;
       mapboxgl.accessToken = token;
